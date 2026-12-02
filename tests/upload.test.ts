@@ -16,6 +16,12 @@ async function png(): Promise<Buffer> {
     .toBuffer();
 }
 
+// Minimal ISO-BMFF header with an `ftyp` box so file-type detects video/mp4.
+const MP4 = Buffer.from([
+  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32,
+  0x00, 0x00, 0x00, 0x00, 0x6d, 0x70, 0x34, 0x32, 0x69, 0x73, 0x6f, 0x6d,
+]);
+
 describe('POST /v1/upload (images)', () => {
   it('requires an upload token', async () => {
     const response = await request(app)
@@ -74,5 +80,24 @@ describe('POST /v1/upload (images)', () => {
 
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe('FILE_TYPE_MISMATCH');
+  });
+
+  it('stores video and serves byte ranges', async () => {
+    const response = await request(app)
+      .post('/v1/upload')
+      .set('Authorization', `Bearer ${makeToken({ kind: 'video', visibility: 'public' })}`)
+      .attach('file', MP4, { filename: 'clip.mp4', contentType: 'video/mp4' });
+
+    expect(response.status).toBe(201);
+    const data = response.body.data;
+    expect(data.key).toMatch(/^media\/[a-f0-9-]+\.mp4$/);
+    expect(data.mimeType).toBe('video/mp4');
+
+    const full = await request(app).get(data.url);
+    expect(full.status).toBe(200);
+
+    const partial = await request(app).get(data.url).set('Range', 'bytes=0-3');
+    expect(partial.status).toBe(206);
+    expect(partial.headers['content-range']).toBeTruthy();
   });
 });
