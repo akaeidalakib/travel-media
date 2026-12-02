@@ -79,10 +79,34 @@ Then:
 2. Keep the main backend's `/media` static route as a fallback for a week or two.
 3. After verification, back up and remove the old `backend/uploads/media/`.
 
-Private documents are not migrated yet (still served by the main backend); that
-is the next phase.
+Private documents (agency files, payment proofs, ownership evidence) are stored
+here too: the main backend validates them and forwards the bytes server-to-server.
+Run the main backend's `npm run migrate:media-docs -- --apply` to move existing
+private files into this service.
 
 ## Production (Contabo VPS)
+
+```bash
+cd /var/www/travel/media-backend
+npm ci
+npm run build
+
+# One shared secret with the main backend. MEDIA_SERVICE_SECRET may be left
+# blank (it then falls back to MEDIA_SIGNING_SECRET on both sides).
+sudo cp .env.example /etc/travel-media.env
+sudo nano /etc/travel-media.env
+sudo chmod 600 /etc/travel-media.env
+
+sudo cp deploy/travel-media.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now travel-media
+sudo systemctl status travel-media
+
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/travel-media.conf
+sudo ln -s /etc/nginx/sites-available/travel-media.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d media.travelagencybangladesh.com
+```
 
 - Run behind nginx at `media.travelagencybangladesh.com` on `127.0.0.1:4100`.
 - Uploads live in `<media-backend>/uploads` (created automatically; not env-configurable). Deploy the service where that folder can be backed up, or symlink it to a dedicated volume.

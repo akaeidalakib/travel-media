@@ -1,0 +1,18 @@
+[Unit]
+Description=Travel Media API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/travel/media-backend
+EnvironmentFile=/etc/travel-media.env
+ExecStart=/usr/bin/node dist/server.js
+Restart=always
+RestartSec=5
+User=www-data
+Group=www-data
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
