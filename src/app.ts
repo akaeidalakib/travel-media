@@ -9,7 +9,6 @@ import * as adminFilesController from './controllers/adminFiles.controller.js';
 import * as fileController from './controllers/file.controller.js';
 import * as uploadController from './controllers/upload.controller.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
-import { uploadLimiter } from './middlewares/rateLimit.js';
 import { requireService } from './middlewares/requireService.js';
 import { requireUploadToken } from './middlewares/requireUploadToken.js';
 import { uploadSingle } from './middlewares/upload.js';
@@ -68,7 +67,6 @@ export function createApp(): Express {
 
   app.post(
     '/v1/upload',
-    uploadLimiter,
     requireUploadToken,
     uploadSingle,
     asyncHandler(uploadController.upload),
@@ -76,7 +74,6 @@ export function createApp(): Express {
   app.get('/v1/files/*', asyncHandler(fileController.servePrivate));
   app.delete(
     '/v1/files/*',
-    uploadLimiter,
     requireUploadToken,
     asyncHandler(fileController.removeOwn),
   );
